@@ -26,25 +26,41 @@ def load_font(font_path: str, size: int) -> tuple[hb.Font, freetype.Face]:
     return font, face
 
 
-def place_glyphs(text: str, font_path: Path, size: int) -> list[Glyph]:
-    """Shape `text` with HarfBuzz and rasterise each glyph at `size` px, baseline at y=0."""
-    font, face = load_font(str(font_path), size)
+@dataclass
+class ShapedGlyph:
+    glyph_id: int
+    x_offset: float
+    y_offset: float  # upwards
+    x_advance: float
+
+
+def shape(text: str, font_path: Path, size: int) -> list[ShapedGlyph]:
+    """Run HarfBuzz over `text`; positions are in pixels at `size`."""
+    font, _ = load_font(str(font_path), size)
     buffer = hb.Buffer()
     buffer.add_str(text)
     buffer.guess_segment_properties()
     hb.shape(font, buffer)
+    return [
+        ShapedGlyph(info.codepoint, pos.x_offset / 64, pos.y_offset / 64, pos.x_advance / 64)
+        for info, pos in zip(buffer.glyph_infos, buffer.glyph_positions, strict=True)
+    ]
 
-    glyphs, pen = [], 0
-    for info, pos in zip(buffer.glyph_infos, buffer.glyph_positions, strict=True):
-        face.load_glyph(info.codepoint, freetype.FT_LOAD_RENDER)
+
+def place_glyphs(text: str, font_path: Path, size: int) -> list[Glyph]:
+    """Shape `text` and rasterise each glyph at `size` px, baseline at y=0."""
+    _, face = load_font(str(font_path), size)
+    glyphs, pen = [], 0.0
+    for shaped in shape(text, font_path, size):
+        face.load_glyph(shaped.glyph_id, freetype.FT_LOAD_RENDER)
         slot = face.glyph
         bitmap = np.array(slot.bitmap.buffer, dtype=np.uint8).reshape(
             slot.bitmap.rows, slot.bitmap.width
         )
-        x = round((pen + pos.x_offset) / 64) + slot.bitmap_left
-        y = -round(pos.y_offset / 64) - slot.bitmap_top
+        x = round(pen + shaped.x_offset) + slot.bitmap_left
+        y = -round(shaped.y_offset) - slot.bitmap_top
         glyphs.append(Glyph(x, y, bitmap))
-        pen += pos.x_advance
+        pen += shaped.x_advance
     return glyphs
 
 

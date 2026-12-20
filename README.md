@@ -5,7 +5,31 @@ Built on [One-DM](https://github.com/dailenson/One-DM) (ECCV 2024, MIT), vendore
 
 ระบบสร้างภาพข้อความภาษาไทยเป็นลายมือ โดยเรียนสไตล์จาก PDF ลายมือของผู้ใช้เอง
 
-**Status:** early. Nothing is trained yet. See [`docs/OPEN-WORK-LEDGER.md`](docs/OPEN-WORK-LEDGER.md).
+## ใช้งาน
+
+ต้องมี [uv](https://docs.astral.sh/uv/) และรันในโฟลเดอร์นี้
+
+```powershell
+# 1. สร้างแม่แบบ → data/template.pdf
+uv run lynos template
+
+# 2. เปิด PDF บนแท็บเล็ต (GoodNotes, Notability ฯลฯ) เขียนทับตัวสีเทาด้วยหมึกเข้ม
+#    แล้ว export เป็น PDF ขนาดเดิม
+
+# 3. ให้โปรแกรมเรียนลายมือ (ใส่หลายไฟล์ได้ ลายมือจะดูไม่ซ้ำกัน)
+uv run lynos learn data/filled.pdf
+
+# 4. เขียนข้อความ → outputs/page.pdf
+uv run lynos write "สวัสดีครับ วันนี้อากาศดีมาก" --lined
+uv run lynos write --file essay.txt -o outputs/essay.pdf
+```
+
+ยังไม่ได้เขียนแม่แบบก็ลองขั้นที่ 4 ได้เลย จะใช้ฟอนต์ลายมือ Mali แทน
+ตัวเลือก: `--size 64` (ตัวใหญ่ขึ้น), `--ink 000000` (สีหมึก), `--seed 2` (สุ่มจังหวะใหม่)
+
+**ข้อจำกัด:** เป็นการประกอบตัวอักษรจากลายมือจริง ยังไม่ใช่โมเดล AI: ตัวเดียวกันหน้าตาซ้ำ
+เส้นไม่ต่อกัน และรองรับเฉพาะแม่แบบที่เขียนบนแท็บเล็ต (กระดาษสแกนยังไม่รองรับ)
+ส่วนโมเดล One-DM ยังเป็นงานค้าง ดู [`docs/OPEN-WORK-LEDGER.md`](docs/OPEN-WORK-LEDGER.md)
 
 ## Setup
 
@@ -40,7 +64,7 @@ uv run python scripts/01_pdf_to_crops.py --clean-mode tablet   # or: scan
 
 ## Third-party
 
-One-DM (MIT), Sarabun font (OFL, `assets/fonts/OFL.txt`), PyMuPDF (AGPL-3.0 or commercial).
+One-DM (MIT), Sarabun and Mali fonts (OFL, `assets/fonts/OFL*.txt`), PyMuPDF (AGPL-3.0 or commercial).
 
 ## Privacy
 

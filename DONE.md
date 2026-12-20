@@ -2,6 +2,13 @@
 
 Newest on top.
 
+## `lynos` command: write Thai in your own handwriting (2026-12-20)
+
+**Shipped:** `lynos/hand.py`, `lynos/page.py`, `lynos/cli.py` (#12). No model: samples from a filled
+template are composed with HarfBuzz layout.
+**Validation:** `uv run pytest -q` 45 passed; pages from a simulated writer looked at. No real
+filled template yet.
+
 ## Thai shaping check and PDF line crops (2026-12-20)
 
 **Shipped:** `lynos/shaping.py`, `lynos/crops.py`, `scripts/00_*`, `scripts/01_*` (#2, #3).
