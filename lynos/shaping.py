@@ -1,0 +1,56 @@
+"""Render Thai text with HarfBuzz shaping (Pillow on Windows ships without raqm)."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import freetype
+import numpy as np
+import uharfbuzz as hb
+from PIL import Image
+
+
+@dataclass
+class Glyph:
+    x: int
+    y: int
+    bitmap: np.ndarray
+
+
+def place_glyphs(text: str, font_path: Path, size: int) -> list[Glyph]:
+    """Shape `text` with HarfBuzz and rasterise each glyph at `size` px, baseline at y=0."""
+    blob = hb.Blob.from_file_path(str(font_path))
+    font = hb.Font(hb.Face(blob))
+    font.scale = (size * 64, size * 64)
+    buffer = hb.Buffer()
+    buffer.add_str(text)
+    buffer.guess_segment_properties()
+    hb.shape(font, buffer)
+
+    face = freetype.Face(str(font_path))
+    face.set_pixel_sizes(0, size)
+    glyphs, pen = [], 0
+    for info, pos in zip(buffer.glyph_infos, buffer.glyph_positions, strict=True):
+        face.load_glyph(info.codepoint, freetype.FT_LOAD_RENDER)
+        slot = face.glyph
+        bitmap = np.array(slot.bitmap.buffer, dtype=np.uint8).reshape(
+            slot.bitmap.rows, slot.bitmap.width
+        )
+        x = round((pen + pos.x_offset) / 64) + slot.bitmap_left
+        y = -round(pos.y_offset / 64) - slot.bitmap_top
+        glyphs.append(Glyph(x, y, bitmap))
+        pen += pos.x_advance
+    return glyphs
+
+
+def render_text(text: str, font_path: Path, size: int, margin: int = 8) -> Image.Image:
+    glyphs = place_glyphs(text, font_path, size)
+    left = min(g.x for g in glyphs)
+    top = min(g.y for g in glyphs)
+    width = max(g.x + g.bitmap.shape[1] for g in glyphs) - left
+    height = max(g.y + g.bitmap.shape[0] for g in glyphs) - top
+    ink = np.zeros((height + 2 * margin, width + 2 * margin), dtype=np.uint8)
+    for g in glyphs:
+        y, x = g.y - top + margin, g.x - left + margin
+        region = ink[y : y + g.bitmap.shape[0], x : x + g.bitmap.shape[1]]
+        np.maximum(region, g.bitmap, out=region)
+    return Image.fromarray(255 - ink)

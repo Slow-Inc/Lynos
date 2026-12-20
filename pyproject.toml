@@ -4,7 +4,14 @@ version = "0.1.0"
 description = "Thai handwritten text generation in a user's own style, built on One-DM"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "freetype-py>=2.5.1",
+    "numpy>=2.4.6",
+    "opencv-python-headless>=5.1.0.95",
+    "pillow>=13.0.0",
+    "pymupdf>=2.3",
+    "uharfbuzz>=0.57.0",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
