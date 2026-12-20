@@ -26,6 +26,22 @@ uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu
 uv sync --inexact
 ```
 
+## Use
+
+```sh
+# look at this image: stacked vowels and tone marks must not collide
+uv run python scripts/00_check_shaping.py
+
+# PDFs in data/raw_pdfs/ -> one crop per written line in data/user_crops/
+uv run python scripts/01_pdf_to_crops.py --clean-mode tablet   # or: scan
+```
+
+`scan` removes straight ruled lines; lines on a tilted scan are not removed yet.
+
+## Third-party
+
+One-DM (MIT), Sarabun font (OFL, `assets/fonts/OFL.txt`), PyMuPDF (AGPL-3.0 or commercial).
+
 ## Privacy
 
 This repository is public. Handwriting PDFs, crops, labels, outputs and checkpoints belong in
