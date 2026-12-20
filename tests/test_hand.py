@@ -131,3 +131,14 @@ def test_an_opening_bracket_moves_to_the_next_line_with_its_word():
     lines = wrap("มานี (พ.ศ. 2569)", 6, len)
 
     assert not any(line.endswith("(") for line in lines)
+
+
+def test_tabs_and_invisible_characters_from_pasted_text_are_not_refused(tmp_path):
+    filled_template(tmp_path / "filled.pdf", GUIDE_FONT)
+    learn([tmp_path / "filled.pdf"], tmp_path / "hand.npz")
+
+    # zero-width space, left-to-right mark and soft hyphen have nothing to write
+    pasted = compose("\u200eสวัส\u200bดี\u00ad\tครับ", hand_path=tmp_path / "hand.npz")
+    typed = compose("สวัสดี    ครับ", hand_path=tmp_path / "hand.npz")
+
+    assert np.array_equal(np.asarray(pasted[0]), np.asarray(typed[0]))

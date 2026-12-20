@@ -63,6 +63,11 @@ def wrap(text: str, width: float, measure) -> list[str]:
     return lines
 
 
+def printable(text: str) -> str:
+    """Turn tabs into spaces and drop invisible format characters, both common in pasted text."""
+    return "".join(c for c in text.replace("\t", "    ") if unicodedata.category(c) != "Cf")
+
+
 def missing_characters(text: str, hand: dict) -> list[str]:
     wanted = set(text.replace("ำ", "ํา")) & set(CHARACTERS + LATIN)
     unknown = {c for c in text if not c.isspace() and c not in CHARACTERS + LATIN + ["ำ"]}
@@ -79,6 +84,7 @@ def compose(
     seed: int = 0,
 ) -> list[Image.Image]:
     """Lay `text` out in the writer's samples (`hand_path`) or in a handwriting font."""
+    text = printable(text)
     rng = random.Random(seed)
     hand = load_hand(hand_path) if hand_path else None
     if hand is not None and (missing := missing_characters(text, hand)):
