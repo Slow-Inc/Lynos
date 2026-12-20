@@ -112,3 +112,22 @@ def test_a_large_drawing_does_not_swallow_the_text_lines():
     ink[260:610, 200:500] = 1  # a filled drawing with far more ink than the writing
 
     assert find_lines(ink) == [(100, 140), (180, 220), (260, 610)]
+
+
+def test_short_lines_next_to_a_tall_line_stay_separate(tmp_path):
+    pdf = tmp_path / "mixed.pdf"
+    make_pdf(pdf, ["ผู้หญิง เก้าอี้ ที่นี่ น้ำ กึ่ง ปู่ย่า", "กาบาน", "ตามมา"], gap=25)
+
+    assert len(process_pdf(pdf, tmp_path / "crops", mode="tablet", dpi=DPI)) == 3
+
+
+def test_a_failed_rerun_keeps_the_earlier_crops(tmp_path):
+    pdf = tmp_path / "notes.pdf"
+    make_pdf(pdf, LINES)
+    process_pdf(pdf, tmp_path / "crops", mode="tablet", dpi=DPI)
+    pdf.write_bytes(b"not a pdf")
+
+    with pytest.raises(pymupdf.FileDataError):
+        process_pdf(pdf, tmp_path / "crops", mode="tablet", dpi=DPI)
+
+    assert len(list((tmp_path / "crops").glob("*.png"))) == 2

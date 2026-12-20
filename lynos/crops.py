@@ -75,7 +75,7 @@ def find_lines(ink: np.ndarray) -> list[tuple[int, int]]:
     # nearest mark first: a body grows through stacked vowels up to the tone mark above them
     while marks and bodies:
         mark, body = min(((m, b) for m in marks for b in bodies), key=lambda pair: gap(*pair))
-        if gap(mark, body) > 0.5 * typical:
+        if gap(mark, body) > 0.2 * typical:
             break
         body[0], body[1] = min(body[0], mark[0]), max(body[1], mark[1])
         marks.remove(mark)
@@ -92,10 +92,6 @@ def process_pdf(pdf_path: Path, out_dir: Path, mode: str = "tablet", dpi: int = 
     manifest = out_dir / "manifest.jsonl"
     old = manifest.read_text(encoding="utf-8").splitlines() if manifest.exists() else []
     rows = [json.loads(row) for row in old]
-    # an earlier run of this PDF may have found more lines: drop its crops first
-    for row in rows:
-        if row["source_pdf"] == pdf_path.name:
-            (out_dir / Path(row["image_path"]).name).unlink(missing_ok=True)
 
     records = []
     for number, gray in enumerate(render_pages(pdf_path, dpi), start=1):
@@ -118,6 +114,12 @@ def process_pdf(pdf_path: Path, out_dir: Path, mode: str = "tablet", dpi: int = 
                     "height": height,
                 }
             )
+    # only now that this run succeeded: drop crops an earlier run of this PDF left behind
+    written = {Path(record["image_path"]).name for record in records}
+    for row in rows:
+        name = Path(row["image_path"]).name
+        if row["source_pdf"] == pdf_path.name and name not in written:
+            (out_dir / name).unlink(missing_ok=True)
     rows = [row for row in rows if row["source_pdf"] != pdf_path.name] + records
     manifest.write_text(
         "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8"

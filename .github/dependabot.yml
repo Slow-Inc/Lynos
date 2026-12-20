@@ -45,3 +45,4 @@ updates:
 # A Dependabot PR still has to pass every required check — that's the whole
 # safety model for merging one. Never make bot PRs exempt from the ruleset;
 # an auto-merge on a green gate is fine, an auto-merge that skips it is not.
+# The advisory `guards` job (issue ref, gate ledger) skips bot PRs; it is not in the ruleset.
