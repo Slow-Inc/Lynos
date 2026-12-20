@@ -1,1 +1,1 @@
-- [Thai HTG kickoff brief](2026-12-20-thai-htg.md)
+- [Thai HTG kickoff brief](2026-12-20-thai-htg.md) — tracking issue [#1](https://github.com/Slow-Inc/Lynos/issues/1)

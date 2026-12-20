@@ -42,15 +42,6 @@ updates:
       prefix: chore
     labels: [dependencies]
 
-  # Python component? Uncomment and point at its directory.
-  # - package-ecosystem: pip
-  #   directory: /MIT
-  #   schedule: { interval: weekly }
-  #   groups:
-  #     minor-and-patch:
-  #       patterns: ['*']
-  #       update-types: [minor, patch]
-
 # A Dependabot PR still has to pass every required check — that's the whole
 # safety model for merging one. Never make bot PRs exempt from the ruleset;
 # an auto-merge on a green gate is fine, an auto-merge that skips it is not.
