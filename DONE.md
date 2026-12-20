@@ -2,6 +2,13 @@
 
 Newest on top.
 
+## One-DM training data from digital note exports (2026-12-20)
+
+**Shipped:** `lynos/notes.py`, `scripts/02_notes_to_dataset.py` (#14). Output is local (`data/onedm/`).
+**Validation:** `uv run pytest -q` 49 passed; upstream `IAMDataset` + `collate_fn_` loaded the built set.
+**Learned:** upstream images are exactly 32 px per character; the style input is Laplacian + Otsu;
+recogniser labels on maths are mostly wrong, so every label is checked by eye. Fine-tuning not tried.
+
 ## `lynos` command: write Thai in your own handwriting (2026-12-20)
 
 **Shipped:** `lynos/hand.py`, `lynos/page.py`, `lynos/cli.py` (#12). No model: samples from a filled

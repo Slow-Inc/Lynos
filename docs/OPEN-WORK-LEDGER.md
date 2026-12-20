@@ -4,6 +4,7 @@
 
 | Item | Status | Gate | Next action |
 |---|---|---|---|
+| One-DM training data from digital note exports (#14) | ✅ | — | English only; fine-tuning not tried |
 | Handwriting from a filled template: `lynos template/learn/write` (#12) | ✅ | — | try with a real filled template; paper scans unsupported |
 | Phase 0: Thai shaping check (#2) | ✅ | merged (#10) | |
 | Phase 0: One-DM import/GPU check (#4) | 🟢 | — | torch 2.11+cu128 verified on both GPUs; port upstream (pins torch 1.13) |

@@ -31,6 +31,20 @@ uv run lynos write --file essay.txt -o outputs/essay.pdf
 เส้นไม่ต่อกัน และรองรับเฉพาะแม่แบบที่เขียนบนแท็บเล็ต (กระดาษสแกนยังไม่รองรับ)
 ส่วนโมเดล One-DM ยังเป็นงานค้าง ดู [`docs/OPEN-WORK-LEDGER.md`](docs/OPEN-WORK-LEDGER.md)
 
+## ทำ dataset ให้โมเดล One-DM จากโน้ตดิจิทัล
+
+ใช้ PDF ที่ export จากแอปจดโน้ตซึ่งเก็บเส้นปากกาแบบ vector และมีข้อความ OCR ซ่อนอยู่ (ภาษาอังกฤษ)
+
+```powershell
+# 1. วาดแผ่นตรวจคำ
+uv run python scripts/02_notes_to_dataset.py <โฟลเดอร์ PDF> --skip-first-page --sheets outputs/sheets
+# 2. เขียนคำที่ผิดลง data/review.txt (`<id> -` คือทิ้ง, `<id> <คำที่ถูก>` คือแก้)
+# 3. สร้าง dataset → data/onedm/
+uv run python scripts/02_notes_to_dataset.py <โฟลเดอร์ PDF> --skip-first-page --review data/review.txt
+```
+
+One-DM ยังต้องใช้ `unifont.pickle` จาก dataset ของต้นฉบับ วางไว้ใน `data/onedm/`
+
 ## Setup
 
 Needs [uv](https://docs.astral.sh/uv/).
