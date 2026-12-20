@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+.claude/hooks/run-hook.cmd text eol=lf
+third_party/** -text
+*.ttf binary
+*.png binary
+*.pdf binary

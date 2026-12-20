@@ -1,0 +1,18 @@
+[project]
+name = "lynos"
+version = "0.1.0"
+description = "Thai handwritten text generation in a user's own style, built on One-DM"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["third_party", ".claude"]

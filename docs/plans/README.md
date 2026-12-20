@@ -1,0 +1,1 @@
+- [Thai HTG kickoff brief](2026-12-20-thai-htg.md)
