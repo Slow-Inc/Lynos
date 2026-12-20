@@ -16,3 +16,6 @@ __pycache__/
 .ruff_cache/
 .env
 .claude/settings.local.json
+
+# hook-written skill invocation log, local only
+Obsidian-Lynos/skill-usage/
