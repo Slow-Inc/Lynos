@@ -8,7 +8,7 @@ import pymupdf
 import pytest
 from PIL import Image
 
-from lynos.crops import process_pdf
+from lynos.crops import find_lines, process_pdf
 from lynos.shaping import render_text
 
 FONT = Path(__file__).parents[1] / "assets" / "fonts" / "Sarabun-Regular.ttf"
@@ -103,3 +103,12 @@ def test_rerun_with_fewer_lines_leaves_no_stale_crops(tmp_path):
     process_pdf(pdf, tmp_path / "crops", mode="tablet", dpi=DPI)
 
     assert len(list((tmp_path / "crops").glob("*.png"))) == 1
+
+
+def test_a_large_drawing_does_not_swallow_the_text_lines():
+    ink = np.zeros((900, 1400), np.uint8)
+    for top in (100, 180):  # two lines of writing: wide and short
+        ink[top : top + 40, 100:900:2] = 1
+    ink[260:610, 200:500] = 1  # a filled drawing with far more ink than the writing
+
+    assert find_lines(ink) == [(100, 140), (180, 220), (260, 610)]

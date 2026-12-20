@@ -62,8 +62,9 @@ def find_lines(ink: np.ndarray) -> list[tuple[int, int]]:
     bottoms = filled[np.r_[breaks, filled.size - 1]] + 1
     runs = [(int(t), int(b)) for t, b in zip(tops, bottoms, strict=True)]
 
-    # typical body height, weighted by ink so that small marks barely count
-    heights = [b - t for t, b in runs for _ in range(int(ink[t:b].sum()))]
+    # typical body height, weighted by the width a run covers: writing runs across the page,
+    # while marks are sparse and a drawing, however dense, is comparatively narrow
+    heights = [b - t for t, b in runs for _ in range(int(ink[t:b].any(axis=0).sum()))]
     typical = np.median(heights)
     bodies = [[t, b] for t, b in runs if b - t >= 0.5 * typical]
     marks = [(t, b) for t, b in runs if b - t < 0.5 * typical]
