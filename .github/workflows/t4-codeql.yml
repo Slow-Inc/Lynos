@@ -40,8 +40,8 @@ jobs:
         # ci-cd-layer.md on job name vs required-check context.
         language: [python]
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
         with:
           language: ${{ matrix.language }}
           # security-extended trades a longer run for more findings. Start on
@@ -50,7 +50,7 @@ jobs:
           queries: security-extended
           config: |
             paths-ignore: [third_party]
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}
 
