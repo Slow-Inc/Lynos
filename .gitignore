@@ -1,0 +1,18 @@
+# Private handwriting and derived output — this repo is PUBLIC, never commit these
+data/
+outputs/
+Generated/
+Saved/
+model_zoo/
+*.pdf
+*.pt
+*.pth
+*.ckpt
+labels*.jsonl
+
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+.claude/settings.local.json
