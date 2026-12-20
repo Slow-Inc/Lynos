@@ -1,8 +1,9 @@
 import numpy as np
 import pymupdf
+import pytest
 from PIL import Image
 
-from lynos.notes import clean_label, export_dataset, read_words, render
+from lynos.notes import apply_review, clean_label, export_dataset, read_words, render
 
 
 def stroke(page, start, end, width=1.13, color=(0, 0.42, 0.83), opacity=1.0):
@@ -75,3 +76,62 @@ def test_export_follows_the_layout_the_upstream_loader_reads(tmp_path):
             assert image.size == (32 * len(label), 64)
             assert set(np.unique(np.asarray(edges))) == {0, 255}
             assert label in {"cat", "dog", "sun", "map", "pen"}
+
+
+def named_words(folder, words=("cat", "dog", "sun", "map", "pen")):
+    note_pdf(folder / "note.pdf", words=words)
+    found = read_words(folder / "note.pdf", skip_pages={1})
+    return [(f"w{n}", word.label, word.strokes) for n, word in enumerate(found)]
+
+
+def test_a_rebuild_removes_images_of_words_no_longer_listed(tmp_path):
+    # upstream draws style references from everything in the writer's folder
+    named = named_words(tmp_path)
+    export_dataset(named, tmp_path / "out", test_every=2)
+
+    export_dataset(named[1:], tmp_path / "out", test_every=2)
+
+    for split in ("train", "test"):
+        lines = (tmp_path / "out" / f"IAM64_{split}.txt").read_text().splitlines()
+        listed = {line.split(" ")[0].split(",")[1] + ".png" for line in lines}
+        for root in ("IAM64-new", "IAM64_laplace"):
+            assert {p.name for p in (tmp_path / "out" / root / split / "900").iterdir()} == listed
+
+
+def test_an_empty_build_leaves_the_previous_dataset_alone(tmp_path):
+    export_dataset(named_words(tmp_path), tmp_path / "out")
+    before = (tmp_path / "out" / "IAM64_train.txt").read_text()
+
+    with pytest.raises(ValueError, match="no words"):
+        export_dataset([], tmp_path / "out")
+
+    assert (tmp_path / "out" / "IAM64_train.txt").read_text() == before
+
+
+def test_review_drops_and_fixes_words():
+    named = [("w0", "cat", []), ("w1", "dog", [])]
+
+    assert apply_review(named, ["w0 -", "", "w1 dot"]) == [("w1", "dot", [])]
+
+
+@pytest.mark.parametrize(
+    "row", ["7 -", "w0", "w0 two words", "w0 thisistoolong", "w0 a[1]", "w9 cat"]
+)
+def test_a_review_line_that_cannot_be_applied_is_reported(row):
+    # an ignored line would leave a wrong label in the training data
+    with pytest.raises(ValueError, match="review line 1"):
+        apply_review([("w0", "cat", [])], [row])
+
+
+def test_a_perfectly_straight_stroke_is_not_clipped_off():
+    def line(start, end):
+        return {
+            "rect": pymupdf.Rect(*start, *end),
+            "width": 1.2,
+            "items": [("l", pymupdf.Point(start), pymupdf.Point(end))],
+        }
+
+    # a "t" with a flat crossbar that reaches well past the stem
+    image = np.asarray(render([line((10, 10), (11, 30)), line((11, 15), (40, 15))]))
+
+    assert image.shape[1] > image.shape[0]

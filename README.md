@@ -39,9 +39,12 @@ uv run lynos write --file essay.txt -o outputs/essay.pdf
 # 1. วาดแผ่นตรวจคำ
 uv run python scripts/02_notes_to_dataset.py <โฟลเดอร์ PDF> --skip-first-page --sheets outputs/sheets
 # 2. เขียนคำที่ผิดลง data/review.txt (`<id> -` คือทิ้ง, `<id> <คำที่ถูก>` คือแก้)
+#    <id> คือรหัสใต้คำในแผ่นตรวจ เช่น d1p02w0003
 # 3. สร้าง dataset → data/onedm/
 uv run python scripts/02_notes_to_dataset.py <โฟลเดอร์ PDF> --skip-first-page --review data/review.txt
 ```
+
+เลข `d1`, `d2` ใน id เรียงตามชื่อไฟล์ ถ้าเพิ่ม PDF ใหม่ให้ตั้งชื่อให้เรียงต่อท้าย ไม่เช่นนั้นคำแก้เดิมจะชี้ผิดคำ
 
 One-DM ยังต้องใช้ `unifont.pickle` จาก dataset ของต้นฉบับ วางไว้ใน `data/onedm/`
 

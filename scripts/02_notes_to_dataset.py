@@ -1,7 +1,8 @@
 """Turn digital note exports into One-DM training data.
 
 Run once with --sheets to look at the words, list wrong ones in --review, run again.
-A review line is `<id> -` to drop a word or `<id> <right label>` to fix it.
+A review line is `<id> -` to drop a word or `<id> <right label>` to fix it; the id is the
+one printed under the word, such as d1p02w0003. Ids number the PDFs in file-name order.
 """
 
 import argparse
@@ -9,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from lynos.notes import clean_label, export_dataset, read_words, render
+from lynos.notes import apply_review, clean_label, export_dataset, read_words, render
 
 FONT = Path(__file__).parents[1] / "assets" / "fonts" / "Sarabun-Regular.ttf"
 COLUMNS, ROWS = 6, 14
@@ -27,7 +28,7 @@ def contact_sheets(named, folder: Path) -> None:
             word = render(strokes)
             word.thumbnail((290, 64))
             sheet.paste(word, (x + 5, y + 4))
-            draw.text((x + 5, y + 70), f"{start + k}: {label}", fill=90, font=font)
+            draw.text((x + 5, y + 70), f"{name}: {label}", fill=90, font=font)
             draw.rectangle([x, y, x + 299, y + 99], outline=200)
         sheet.save(folder / f"sheet{start // per_sheet:02}.png")
 
@@ -56,13 +57,7 @@ def main() -> None:
         print(f"{len(named)} words -> {args.sheets}")
         return
     if args.review:
-        rows = args.review.read_text(encoding="utf-8").splitlines()
-        fixes = dict(row.split() for row in rows if row.strip())
-        named = [
-            (name, fixes.get(name, label), strokes)
-            for name, label, strokes in named
-            if fixes.get(name) != "-"
-        ]
+        named = apply_review(named, args.review.read_text(encoding="utf-8-sig").splitlines())
     print(f"{export_dataset(named, args.out)} -> {args.out}")
 
 
