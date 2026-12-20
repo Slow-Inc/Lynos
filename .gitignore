@@ -5,6 +5,7 @@ Generated/
 Saved/
 model_zoo/
 *.pdf
+*.npz
 *.pt
 *.pth
 *.ckpt

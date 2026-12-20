@@ -11,6 +11,9 @@ PRIVATE = [
     "outputs/page.png",
     "model_zoo/one_dm.pt",
     "my-notes.pdf",
+    "data/my_handwriting.npz",
+    "my_handwriting.npz",
+    "data/template.json",
 ]
 
 

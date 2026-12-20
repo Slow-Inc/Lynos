@@ -10,8 +10,12 @@ dependencies = [
     "opencv-python-headless>=5.1.0.95",
     "pillow>=13.0.0",
     "pymupdf>=2.3",
+    "pythainlp>=5.4.1",
     "uharfbuzz>=0.57.0",
 ]
+
+[project.scripts]
+lynos = "lynos.cli:main"
 
 [build-system]
 requires = ["hatchling"]
