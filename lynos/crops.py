@@ -21,8 +21,8 @@ def render_pages(pdf_path: Path, dpi: int):
             yield samples.reshape(pixmap.height, pixmap.stride)[:, : pixmap.width].copy()
 
 
-def clean_page(gray: np.ndarray, mode: str) -> np.ndarray:
-    """Return the page with everything that is not ink set to white."""
+def clean_page(gray: np.ndarray, mode: str) -> tuple[np.ndarray, np.ndarray]:
+    """Return the page with everything but ink set to white, and the ink mask."""
     if mode == "scan":
         # divide out uneven lighting; the kernel must be wider than any pen stroke
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))
@@ -30,7 +30,9 @@ def clean_page(gray: np.ndarray, mode: str) -> np.ndarray:
     ink = (gray < INK_LEVEL).astype(np.uint8)
     if mode == "scan":
         ink = remove_rules(ink)
-    return np.where(ink > 0, gray, 255).astype(np.uint8)
+    # keep one pixel around the ink so anti-aliased stroke edges survive
+    near_ink = cv2.dilate(ink, np.ones((3, 3), np.uint8))
+    return np.where(near_ink > 0, gray, 255).astype(np.uint8), ink
 
 
 def remove_rules(ink: np.ndarray) -> np.ndarray:
@@ -43,29 +45,41 @@ def remove_rules(ink: np.ndarray) -> np.ndarray:
     rules = cv2.dilate(rules, np.ones((3, 3), np.uint8))
     kept = ink & (1 - rules)
     # rejoin strokes that crossed a removed line, using only pixels that were ink
-    bridged = cv2.morphologyEx(kept, cv2.MORPH_CLOSE, np.ones((7, 3), np.uint8))
-    return kept | (bridged & ink)
+    return cv2.morphologyEx(kept, cv2.MORPH_CLOSE, np.ones((7, 3), np.uint8)) & ink
 
 
 def find_lines(ink: np.ndarray) -> list[tuple[int, int]]:
-    """Return (top, bottom) rows of each written line, keeping detached marks with their line."""
+    """Return (top, bottom) rows of each written line, keeping detached marks with their line.
+
+    Rows of ink are split into line bodies and small marks. A mark joins the nearest body;
+    two bodies are never merged, however close they are.
+    """
     filled = np.flatnonzero(ink.any(axis=1))
     if filled.size == 0:
         return []
     breaks = np.flatnonzero(np.diff(filled) > 1)
     tops = filled[np.r_[0, breaks + 1]]
     bottoms = filled[np.r_[breaks, filled.size - 1]] + 1
-    runs = [[int(t), int(b)] for t, b in zip(tops, bottoms, strict=True)]
+    runs = [(int(t), int(b)) for t, b in zip(tops, bottoms, strict=True)]
 
-    tallest = max(b - t for t, b in runs)
-    body = np.median([b - t for t, b in runs if b - t > tallest / 2])
-    while len(runs) > 1:
-        gaps = [runs[i + 1][0] - runs[i][1] for i in range(len(runs) - 1)]
-        closest = int(np.argmin(gaps))
-        if gaps[closest] > 0.25 * body:
+    # typical body height, weighted by ink so that small marks barely count
+    heights = [b - t for t, b in runs for _ in range(int(ink[t:b].sum()))]
+    typical = np.median(heights)
+    bodies = [[t, b] for t, b in runs if b - t >= 0.5 * typical]
+    marks = [(t, b) for t, b in runs if b - t < 0.5 * typical]
+
+    def gap(mark, body):
+        return max(body[0] - mark[1], mark[0] - body[1], 0)
+
+    # nearest mark first: a body grows through stacked vowels up to the tone mark above them
+    while marks and bodies:
+        mark, body = min(((m, b) for m in marks for b in bodies), key=lambda pair: gap(*pair))
+        if gap(mark, body) > 0.5 * typical:
             break
-        runs[closest][1] = runs.pop(closest + 1)[1]
-    return [(t, b) for t, b in runs if ink[t:b].sum() >= MIN_INK_PIXELS]
+        body[0], body[1] = min(body[0], mark[0]), max(body[1], mark[1])
+        marks.remove(mark)
+    lines = sorted(bodies + [list(mark) for mark in marks])
+    return [(t, b) for t, b in lines if ink[t:b].sum() >= MIN_INK_PIXELS]
 
 
 def process_pdf(pdf_path: Path, out_dir: Path, mode: str = "tablet", dpi: int = 250) -> list[dict]:
@@ -74,36 +88,37 @@ def process_pdf(pdf_path: Path, out_dir: Path, mode: str = "tablet", dpi: int = 
         raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
     pdf_path, out_dir = Path(pdf_path), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    manifest = out_dir / "manifest.jsonl"
+    old = manifest.read_text(encoding="utf-8").splitlines() if manifest.exists() else []
+    rows = [json.loads(row) for row in old]
+    # an earlier run of this PDF may have found more lines: drop its crops first
+    for row in rows:
+        if row["source_pdf"] == pdf_path.name:
+            (out_dir / Path(row["image_path"]).name).unlink(missing_ok=True)
 
     records = []
     for number, gray in enumerate(render_pages(pdf_path, dpi), start=1):
-        page = clean_page(gray, mode)
-        ink = (page < INK_LEVEL).astype(np.uint8)
+        page, ink = clean_page(gray, mode)
         for index, (top, bottom) in enumerate(find_lines(ink), start=1):
-            columns = np.flatnonzero(ink[top:bottom].any(axis=0))
-            x0, x1 = max(columns[0] - PADDING, 0), min(columns[-1] + 1 + PADDING, page.shape[1])
+            left, _, ink_width, _ = cv2.boundingRect(ink[top:bottom])
+            x0, x1 = max(left - PADDING, 0), min(left + ink_width + PADDING, page.shape[1])
             y0, y1 = max(top - PADDING, 0), min(bottom + PADDING, page.shape[0])
             image_path = out_dir / f"{pdf_path.stem}_p{number:03}_l{index:03}.png"
             # imencode + write_bytes: cv2.imwrite silently fails on non-ASCII Windows paths
             image_path.write_bytes(cv2.imencode(".png", page[y0:y1, x0:x1])[1].tobytes())
+            width, height = int(x1 - x0), int(y1 - y0)
             records.append(
                 {
                     "image_path": image_path.as_posix(),
                     "source_pdf": pdf_path.name,
                     "page": number,
-                    "bbox": [int(x0), int(y0), int(x1 - x0), int(y1 - y0)],
-                    "width": int(x1 - x0),
-                    "height": int(y1 - y0),
+                    "bbox": [int(x0), int(y0), width, height],
+                    "width": width,
+                    "height": height,
                 }
             )
-    write_manifest(out_dir / "manifest.jsonl", pdf_path.name, records)
-    return records
-
-
-def write_manifest(manifest: Path, source_pdf: str, records: list[dict]) -> None:
-    """Replace this PDF's rows and keep every other PDF's."""
-    old = manifest.read_text(encoding="utf-8").splitlines() if manifest.exists() else []
-    rows = [row for row in map(json.loads, old) if row["source_pdf"] != source_pdf] + records
+    rows = [row for row in rows if row["source_pdf"] != pdf_path.name] + records
     manifest.write_text(
         "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8"
     )
+    return records

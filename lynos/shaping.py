@@ -1,6 +1,7 @@
 """Render Thai text with HarfBuzz shaping (Pillow on Windows ships without raqm)."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import freetype
@@ -16,18 +17,23 @@ class Glyph:
     bitmap: np.ndarray
 
 
+@lru_cache(maxsize=8)
+def load_font(font_path: str, size: int) -> tuple[hb.Font, freetype.Face]:
+    font = hb.Font(hb.Face(hb.Blob.from_file_path(font_path)))
+    font.scale = (size * 64, size * 64)
+    face = freetype.Face(font_path)
+    face.set_pixel_sizes(0, size)
+    return font, face
+
+
 def place_glyphs(text: str, font_path: Path, size: int) -> list[Glyph]:
     """Shape `text` with HarfBuzz and rasterise each glyph at `size` px, baseline at y=0."""
-    blob = hb.Blob.from_file_path(str(font_path))
-    font = hb.Font(hb.Face(blob))
-    font.scale = (size * 64, size * 64)
+    font, face = load_font(str(font_path), size)
     buffer = hb.Buffer()
     buffer.add_str(text)
     buffer.guess_segment_properties()
     hb.shape(font, buffer)
 
-    face = freetype.Face(str(font_path))
-    face.set_pixel_sizes(0, size)
     glyphs, pen = [], 0
     for info, pos in zip(buffer.glyph_infos, buffer.glyph_positions, strict=True):
         face.load_glyph(info.codepoint, freetype.FT_LOAD_RENDER)

@@ -4,10 +4,9 @@ import argparse
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).parents[1]
-sys.path.insert(0, str(ROOT))
-
 from lynos.crops import MODES, process_pdf
+
+ROOT = Path(__file__).parents[1]
 
 
 def main() -> None:

@@ -1,15 +1,13 @@
 """Render the brief's stacked-mark words to a PNG so a person can look at them."""
 
 import argparse
-import sys
 from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).parents[1]
-sys.path.insert(0, str(ROOT))
-
 from lynos.shaping import render_text
+
+ROOT = Path(__file__).parents[1]
 
 WORDS = ["ที่", "น้ำ", "กึ่ง", "ผู้หญิง", "เก้าอี้", "ปิ่น", "ฟ้า", "ญี่ปุ่น", "ฎุ"]
 

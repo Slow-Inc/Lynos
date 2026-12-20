@@ -17,13 +17,15 @@ DPI = 200
 LINES = ["ท่าน ก่อน", "ผู้หญิง เก้าอี้"]
 
 
-def make_pdf(path: Path, lines: list[str], scanned: bool = False) -> list[int]:
+def make_pdf(
+    path: Path, lines: list[str], scanned: bool = False, gap: int | None = None
+) -> list[int]:
     """Write a one-page PDF and return the ink height of each line in pixels."""
     page = np.full((900, 1400), 255, np.uint8)
     heights = []
     for index, text in enumerate(lines):
         line = np.asarray(render_text(text, FONT, 64, margin=0))
-        top = 150 + index * 260
+        top = 150 + index * 260 if gap is None else 150 + sum(heights) + index * gap
         region = page[top : top + line.shape[0], 120 : 120 + line.shape[1]]
         np.minimum(region, line, out=region)
         heights.append(line.shape[0])
@@ -83,3 +85,21 @@ def test_blank_page_yields_nothing(tmp_path):
     make_pdf(pdf, [])
 
     assert process_pdf(pdf, tmp_path / "crops", mode="scan", dpi=DPI) == []
+
+
+def test_closely_spaced_lines_stay_separate(tmp_path):
+    pdf = tmp_path / "tight.pdf"
+    make_pdf(pdf, ["กาบาน", "ตามมา"], gap=6)
+
+    assert len(process_pdf(pdf, tmp_path / "crops", mode="tablet", dpi=DPI)) == 2
+
+
+def test_rerun_with_fewer_lines_leaves_no_stale_crops(tmp_path):
+    pdf = tmp_path / "notes.pdf"
+    make_pdf(pdf, LINES)
+    process_pdf(pdf, tmp_path / "crops", mode="tablet", dpi=DPI)
+    make_pdf(pdf, LINES[:1])
+
+    process_pdf(pdf, tmp_path / "crops", mode="tablet", dpi=DPI)
+
+    assert len(list((tmp_path / "crops").glob("*.png"))) == 1
